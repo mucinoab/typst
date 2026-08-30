@@ -12,6 +12,18 @@ categories = { workspace = true }
 keywords = { workspace = true }
 readme = { workspace = true }
 
+# Both default on to match this crate's behavior before these features
+# existed — any other consumer of this fork gets the same output as
+# upstream unless it opts out with `default-features = false`.
+[features]
+default = ["bibliography", "wasm-plugins"]
+# The `bibliography()`/`cite()` elements. Pulls in `hayagriva` (+ its
+# `citationberg` dep transitively).
+bibliography = ["dep:hayagriva"]
+# The `plugin()` function (WebAssembly plugins). Pulls in `wasmi` (+ its
+# `wasmparser` dep transitively).
+wasm-plugins = ["dep:wasmi"]
+
 [dependencies]
 typst-assets = { workspace = true }
 typst-macros = { workspace = true }
@@ -31,7 +43,7 @@ either = { workspace = true }
 flate2 = { workspace = true }
 fontdb = { workspace = true }
 glidesort = { workspace = true }
-hayagriva = { workspace = true }
+hayagriva = { workspace = true, optional = true }
 hayro-syntax = { workspace = true }
 icu_properties = { workspace = true }
 image = { workspace = true }
@@ -70,7 +82,7 @@ unicode-segmentation = { workspace = true }
 unscanny = { workspace = true }
 usvg = { workspace = true }
 utf8_iter = { workspace = true }
-wasmi = { workspace = true }
+wasmi = { workspace = true, optional = true }
 xmlwriter = { workspace = true }
 
 [dev-dependencies]

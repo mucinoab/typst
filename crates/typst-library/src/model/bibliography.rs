@@ -1,48 +1,24 @@
-use std::any::TypeId;
 use std::fmt::{self, Debug, Formatter};
 use std::num::NonZeroUsize;
-use std::path::Path;
-use std::sync::{Arc, LazyLock};
+use std::sync::Arc;
 
-use comemo::{Track, Tracked, TrackedMut};
-use ecow::{EcoString, EcoVec, eco_format, eco_vec};
-use hayagriva::archive::ArchivedStyle;
-use hayagriva::io::BibLaTeXError;
-use hayagriva::{
-    BibliographyDriver, BibliographyRequest, CitationItem, CitationRequest, Library,
-    SpecificLocator, TransparentLocator, citationberg,
-};
-use indexmap::IndexMap;
-use rustc_hash::{FxBuildHasher, FxHashMap};
-use smallvec::SmallVec;
-use typst_syntax::{Span, Spanned, SyntaxMode};
-use typst_utils::{
-    LazyHash, ManuallyHash, NonZeroExt, PicoStr, Protected, ResolvedPicoStr,
-};
+use comemo::Tracked;
+use ecow::{EcoString, EcoVec};
+use typst_syntax::{Span, Spanned};
+use typst_utils::NonZeroExt;
 
 use crate::World;
-use crate::diag::{
-    At, HintedStrResult, HintedString, LoadError, LoadResult, LoadedWithin,
-    ReportTextPos, SourceDiagnostic, SourceResult, StrResult, bail, error, warning,
-};
-use crate::engine::{Engine, Route, Sink, Traced};
+use crate::diag::{At, HintedString, SourceResult, StrResult, bail, error};
+use crate::engine::Engine;
 use crate::foundations::{
-    Bytes, CastInfo, Content, Context, Derived, FromValue, IntoValue, Label,
-    LocatableSelector, NativeElement, OneOrMultiple, Packed, Reflect, Repr, Scope,
-    Selector, ShowSet, Smart, StyleChain, Styles, Synthesize, Value, elem,
+    Content, Derived, Label, LocatableSelector, NativeElement, OneOrMultiple, Packed,
+    Reflect, Repr, ShowSet, Smart, StyleChain, Styles, Synthesize, Value, elem,
 };
-use crate::introspection::{
-    EmptyIntrospector, History, Introspect, Introspector, Locatable, Location,
-    QueryIntrospection,
-};
-use crate::layout::{BlockElem, Em, HElem, PadElem};
-use crate::loading::{DataSource, Load, LoadSource, Loaded, format_yaml_error};
-use crate::model::{
-    CitationForm, CiteElem, CiteGroup, Destination, DirectLinkElem, FootnoteElem,
-    HeadingElem, LinkElem, Url,
-};
-use crate::routines::SpanMode;
-use crate::text::{Lang, LocalName, Region, SmallcapsElem, SubElem, SuperElem, TextElem};
+use crate::introspection::{Introspector, Locatable, Location, QueryIntrospection};
+use crate::layout::{Em, HElem, PadElem};
+use crate::loading::DataSource;
+use crate::model::{CiteElem, CiteGroup, HeadingElem};
+use crate::text::{Lang, LocalName, Region, TextElem};
 
 /// A bibliography / reference listing.
 ///
@@ -157,10 +133,7 @@ pub struct BibliographyElem {
         Some(source) => Some(CslStyle::load(engine, source)?),
         None => None,
     })]
-    #[default({
-        let default = ArchivedStyle::InstituteOfElectricalAndElectronicsEngineers;
-        Derived::new(CslSource::Named(default, None), CslStyle::from_archived(default))
-    })]
+    #[default(default_bibliography_style())]
     pub style: Derived<CslSource, CslStyle>,
 
     /// Defines which citations to include in the bibliography.
@@ -299,10 +272,7 @@ impl BibliographyElem {
         let mut vec = vec![];
         for elem in introspector.query(&Self::ELEM.select()).iter() {
             let this = elem.to_packed::<Self>().unwrap();
-            for (key, entry) in this.sources.derived.iter() {
-                let detail = entry.title().map(|title| title.value.to_str().into());
-                vec.push((key, detail))
-            }
+            vec.extend(this.sources.derived.keys());
         }
         vec
     }
@@ -348,12 +318,83 @@ impl LocalName for Packed<BibliographyElem> {
     const KEY: &'static str = "bibliography";
 }
 
+// Everything below is the actual bibliography/citation *rendering*
+// implementation, which is the only part of this file that needs
+// `hayagriva`/`citationberg`. It's split into a `#[cfg(feature =
+// "bibliography")]` branch (the real thing, unchanged from upstream) and a
+// `#[cfg(not(...))]` stub of matching private shape and signatures, so that
+// `BibliographyElem`/`CiteElem`/`CslLightElem`/`CslIndentElem` above (and
+// `Works`/`RenderedBibliography`/`RenderedEntry` below, referenced from
+// typst-layout, typst-html and typst-ide) keep compiling either way, but with
+// `bibliography` off nothing here names `hayagriva`/`citationberg`. See
+// docs/rust-compile-time.md for the cost this removes. `bibliography()`/`cite()`
+// simply error if actually invoked with the feature off — there is no partial
+// bibliography support without hayagriva to fall back on.
+
+#[cfg(feature = "bibliography")]
+use std::any::TypeId;
+#[cfg(feature = "bibliography")]
+use std::path::Path;
+#[cfg(feature = "bibliography")]
+use std::sync::LazyLock;
+
+#[cfg(feature = "bibliography")]
+use comemo::{Track, TrackedMut};
+#[cfg(feature = "bibliography")]
+use ecow::{eco_format, eco_vec};
+#[cfg(feature = "bibliography")]
+use hayagriva::archive::ArchivedStyle;
+#[cfg(feature = "bibliography")]
+use hayagriva::io::BibLaTeXError;
+#[cfg(feature = "bibliography")]
+use hayagriva::{
+    BibliographyDriver, BibliographyRequest, CitationItem, CitationRequest, Library,
+    SpecificLocator, TransparentLocator, citationberg,
+};
+#[cfg(feature = "bibliography")]
+use indexmap::IndexMap;
+#[cfg(feature = "bibliography")]
+use rustc_hash::{FxBuildHasher, FxHashMap};
+#[cfg(feature = "bibliography")]
+use smallvec::SmallVec;
+#[cfg(feature = "bibliography")]
+use typst_syntax::SyntaxMode;
+#[cfg(feature = "bibliography")]
+use typst_utils::{LazyHash, ManuallyHash, PicoStr, Protected, ResolvedPicoStr};
+
+#[cfg(feature = "bibliography")]
+use crate::diag::{
+    HintedStrResult, LoadError, LoadResult, LoadedWithin, ReportTextPos,
+    SourceDiagnostic, warning,
+};
+#[cfg(feature = "bibliography")]
+use crate::engine::{Route, Sink, Traced};
+#[cfg(feature = "bibliography")]
+use crate::foundations::{Bytes, CastInfo, Context, FromValue, IntoValue, Scope, Selector};
+#[cfg(feature = "bibliography")]
+use crate::introspection::{EmptyIntrospector, History, Introspect};
+#[cfg(feature = "bibliography")]
+use crate::layout::BlockElem;
+#[cfg(feature = "bibliography")]
+use crate::loading::{Load, LoadSource, Loaded, format_yaml_error};
+#[cfg(feature = "bibliography")]
+use crate::model::{CitationForm, Destination, DirectLinkElem, FootnoteElem, LinkElem, Url};
+#[cfg(feature = "bibliography")]
+use crate::routines::SpanMode;
+#[cfg(feature = "bibliography")]
+use crate::text::{SmallcapsElem, SubElem, SuperElem};
+
+#[cfg(not(feature = "bibliography"))]
+use crate::foundations::CastInfo;
+
 /// A loaded bibliography.
+#[cfg(feature = "bibliography")]
 #[derive(Clone, PartialEq, Hash)]
 pub struct Bibliography(
     Arc<ManuallyHash<IndexMap<Label, hayagriva::Entry, FxBuildHasher>>>,
 );
 
+#[cfg(feature = "bibliography")]
 impl Bibliography {
     /// Load a bibliography from data sources.
     fn load(
@@ -413,15 +454,59 @@ impl Bibliography {
     fn iter(&self) -> impl Iterator<Item = (Label, &hayagriva::Entry)> {
         self.0.iter().map(|(&k, v)| (k, v))
     }
+
+    /// All keys with an optional human-readable title, for autocomplete/IDE use.
+    fn keys(&self) -> Vec<(Label, Option<EcoString>)> {
+        self.iter()
+            .map(|(key, entry)| {
+                (key, entry.title().map(|title| title.value.to_str().into()))
+            })
+            .collect()
+    }
 }
 
+#[cfg(feature = "bibliography")]
 impl Debug for Bibliography {
     fn fmt(&self, f: &mut Formatter) -> fmt::Result {
         f.debug_set().entries(self.0.keys()).finish()
     }
 }
 
+/// Stand-in for [`Bibliography`] when `bibliography` is disabled. Never
+/// actually populated: `Bibliography::load` always errors, so no
+/// `BibliographyElem` can ever synthesize with real content, so `has`/`keys`
+/// are never called on anything but this empty placeholder.
+#[cfg(not(feature = "bibliography"))]
+#[derive(Clone, PartialEq, Hash)]
+pub struct Bibliography(());
+
+#[cfg(not(feature = "bibliography"))]
+impl Bibliography {
+    fn load(
+        _world: Tracked<dyn World + '_>,
+        sources: Spanned<OneOrMultiple<DataSource>>,
+    ) -> SourceResult<Derived<OneOrMultiple<DataSource>, Self>> {
+        bail!(sources.span, "bibliography support is not available in this build of Typst")
+    }
+
+    fn has(&self, _key: Label) -> bool {
+        false
+    }
+
+    fn keys(&self) -> Vec<(Label, Option<EcoString>)> {
+        Vec::new()
+    }
+}
+
+#[cfg(not(feature = "bibliography"))]
+impl Debug for Bibliography {
+    fn fmt(&self, f: &mut Formatter) -> fmt::Result {
+        f.debug_set().finish()
+    }
+}
+
 /// Decode on library from one data source.
+#[cfg(feature = "bibliography")]
 fn decode_library(loaded: &Loaded) -> SourceResult<Library> {
     let data = loaded.data.as_str().within(loaded)?;
 
@@ -482,6 +567,7 @@ fn decode_library(loaded: &Loaded) -> SourceResult<Library> {
 }
 
 /// Format a BibLaTeX loading error.
+#[cfg(feature = "bibliography")]
 fn format_biblatex_error(errors: Vec<BibLaTeXError>) -> LoadError {
     // TODO: return multiple errors?
     let Some(error) = errors.into_iter().next() else {
@@ -502,9 +588,11 @@ fn format_biblatex_error(errors: Vec<BibLaTeXError>) -> LoadError {
 }
 
 /// A loaded CSL style.
+#[cfg(feature = "bibliography")]
 #[derive(Debug, Clone, PartialEq, Hash)]
 pub struct CslStyle(Arc<ManuallyHash<citationberg::IndependentStyle>>);
 
+#[cfg(feature = "bibliography")]
 impl CslStyle {
     /// Load a CSL style from a data source.
     pub fn load(
@@ -562,6 +650,7 @@ impl CslStyle {
 }
 
 /// Source for a CSL style.
+#[cfg(feature = "bibliography")]
 #[derive(Debug, Clone, PartialEq, Hash)]
 pub enum CslSource {
     /// A predefined named style and potentially a deprecation warning.
@@ -570,6 +659,7 @@ pub enum CslSource {
     Normal(DataSource),
 }
 
+#[cfg(feature = "bibliography")]
 impl Reflect for CslSource {
     #[comemo::memoize]
     fn input() -> CastInfo {
@@ -615,6 +705,7 @@ impl Reflect for CslSource {
     }
 }
 
+#[cfg(feature = "bibliography")]
 impl FromValue for CslSource {
     fn from_value(value: Value) -> HintedStrResult<Self> {
         if EcoString::castable(&value) {
@@ -641,6 +732,7 @@ impl FromValue for CslSource {
     }
 }
 
+#[cfg(feature = "bibliography")]
 impl IntoValue for CslSource {
     fn into_value(self) -> Value {
         match self {
@@ -654,6 +746,7 @@ impl IntoValue for CslSource {
 /// Maps from style names to their replacements.
 ///
 /// TODO: Fully move this into hayagriva somehow.
+#[cfg(feature = "bibliography")]
 fn replacement(style: &str) -> Option<&'static str> {
     Some(match style {
         "chicago-fullnotes" => "chicago-notes",
@@ -669,10 +762,79 @@ fn replacement(style: &str) -> Option<&'static str> {
     })
 }
 
-/// Fully formatted citations and references, generated once (through
-/// memoization) for the whole document. This setup is necessary because
-/// citation formatting is inherently stateful and we need access to all
-/// citations to do it.
+/// Stand-in for [`CslStyle`] when `bibliography` is disabled.
+#[cfg(not(feature = "bibliography"))]
+#[derive(Debug, Clone, PartialEq, Hash)]
+pub struct CslStyle(());
+
+#[cfg(not(feature = "bibliography"))]
+impl CslStyle {
+    pub fn load(
+        _engine: &mut Engine,
+        Spanned { v: source, span }: Spanned<CslSource>,
+    ) -> SourceResult<Derived<CslSource, Self>> {
+        let _ = source;
+        bail!(span, "bibliography support is not available in this build of Typst")
+    }
+}
+
+/// Stand-in for [`CslSource`] when `bibliography` is disabled: the `Named`
+/// variant keeps a plain style name instead of an `ArchivedStyle` (hayagriva),
+/// since there is no archive to resolve a name against.
+#[cfg(not(feature = "bibliography"))]
+#[derive(Debug, Clone, PartialEq, Hash)]
+pub enum CslSource {
+    /// A predefined named style and potentially a deprecation warning.
+    Named(EcoString, Option<EcoString>),
+    /// A normal data source.
+    Normal(DataSource),
+}
+
+#[cfg(not(feature = "bibliography"))]
+impl Reflect for CslSource {
+    fn input() -> CastInfo {
+        DataSource::input()
+    }
+
+    fn output() -> CastInfo {
+        DataSource::output()
+    }
+
+    fn castable(value: &Value) -> bool {
+        DataSource::castable(value)
+    }
+}
+
+#[cfg(not(feature = "bibliography"))]
+impl crate::foundations::FromValue for CslSource {
+    fn from_value(value: Value) -> crate::diag::HintedStrResult<Self> {
+        DataSource::from_value(value).map(CslSource::Normal)
+    }
+}
+
+#[cfg(not(feature = "bibliography"))]
+impl crate::foundations::IntoValue for CslSource {
+    fn into_value(self) -> Value {
+        match self {
+            Self::Named(v, _) => v.into_value(),
+            Self::Normal(v) => v.into_value(),
+        }
+    }
+}
+
+/// The default bibliography style (IEEE), applied when `style` isn't set
+/// explicitly.
+#[cfg(feature = "bibliography")]
+fn default_bibliography_style() -> Derived<CslSource, CslStyle> {
+    let default = ArchivedStyle::InstituteOfElectricalAndElectronicsEngineers;
+    Derived::new(CslSource::Named(default, None), CslStyle::from_archived(default))
+}
+
+#[cfg(not(feature = "bibliography"))]
+fn default_bibliography_style() -> Derived<CslSource, CslStyle> {
+    Derived::new(CslSource::Named("ieee".into(), None), CslStyle(()))
+}
+
 /// Fully formatted citation groups and bibliographies, generated once (through
 /// memoization) for the whole document.
 ///
@@ -680,9 +842,9 @@ fn replacement(style: &str) -> Option<&'static str> {
 /// and we need access to all citations to do it.
 pub struct Works {
     /// The document's rendered [`BibliographyElem`]s, keyed by their locations.
-    bibliographies: FxHashMap<Location, SourceResult<RenderedBibliography>>,
+    bibliographies: rustc_hash::FxHashMap<Location, SourceResult<RenderedBibliography>>,
     /// The document's rendered [`CiteGroup`]s, keyed by their locations.
-    groups: FxHashMap<Location, SourceResult<Content>>,
+    groups: rustc_hash::FxHashMap<Location, SourceResult<Content>>,
 }
 
 /// The rendered parts for a bibliography.
@@ -707,6 +869,7 @@ pub struct RenderedEntry {
 
 impl Works {
     /// Generates and formats all bibliographies and citations.
+    #[cfg(feature = "bibliography")]
     pub fn generate(engine: &mut Engine, span: Span) -> SourceResult<Arc<Works>> {
         let bibs_and_groups = engine.introspect(BibliographyIntrospection(span));
         Self::generate_impl(
@@ -721,7 +884,21 @@ impl Works {
         .at(span)
     }
 
+    /// With `bibliography` disabled, no `BibliographyElem`/`CiteGroup` can
+    /// ever have synthesized successfully (their construction always errors
+    /// during argument parsing above), so there is never anything to
+    /// generate — this always produces the same empty result the real
+    /// implementation would for a document with no citations.
+    #[cfg(not(feature = "bibliography"))]
+    pub fn generate(_engine: &mut Engine, _span: Span) -> SourceResult<Arc<Works>> {
+        Ok(Arc::new(Works {
+            bibliographies: rustc_hash::FxHashMap::default(),
+            groups: rustc_hash::FxHashMap::default(),
+        }))
+    }
+
     /// The internal implementation of [`Works::generate`].
+    #[cfg(feature = "bibliography")]
     #[comemo::memoize]
     fn generate_impl(
         world: Tracked<dyn World + '_>,
@@ -782,6 +959,7 @@ impl Works {
 
 /// Preprocessed information for all bibliographies and citation groups in the
 /// document, ready for rendering with hayagriva.
+#[cfg(feature = "bibliography")]
 struct Preparation<'a> {
     /// Preprocessed information for all bibliographies in the document, in
     /// document order.
@@ -793,6 +971,7 @@ struct Preparation<'a> {
 
 /// Preprocessed information for a bibliography and the citations assigned to
 /// it, ready for processing by hayagriva.
+#[cfg(feature = "bibliography")]
 struct PreparedBibliography<'a> {
     /// The underlying bibliography element.
     elem: &'a Packed<BibliographyElem>,
@@ -807,6 +986,7 @@ struct PreparedBibliography<'a> {
 /// same bibliography.
 ///
 /// See [`CiteGroup`] for more details on citation grouping.
+#[cfg(feature = "bibliography")]
 struct Subgroup<'a> {
     /// The underlying citation group.
     elem: &'a Packed<CiteGroup>,
@@ -819,9 +999,11 @@ struct Subgroup<'a> {
 
 /// Preprocessed information for a [`CiteGroup`]. Can be used to show the group
 /// as [`Content`] after bibliographies are processed with hayagriva.
+#[cfg(feature = "bibliography")]
 struct PreparedCiteGroup<'a>(SmallVec<[GroupPart<'a>; 1]>);
 
 /// A segment in a preprocessed [`CiteGroup`].
+#[cfg(feature = "bibliography")]
 enum GroupPart<'a> {
     /// This content should be displayed verbatim. In practice, this is only
     /// ever a [`SpaceElem`](crate::text::SpaceElem) between subgroups.
@@ -833,11 +1015,13 @@ enum GroupPart<'a> {
 
 /// The index of a bibliography among all bibliographies in `p.bibs` where
 /// `p: Preparation`.
+#[cfg(feature = "bibliography")]
 #[derive(Debug, Copy, Clone, Eq, PartialEq, Hash)]
 struct BibIndex(usize);
 
 /// The index of a subgroup in `bib.subgroups` where `bib: PreparedBibliography`
 /// among those assigned to the same bibliography.
+#[cfg(feature = "bibliography")]
 #[derive(Debug, Copy, Clone, Eq, PartialEq, Hash)]
 struct SubgroupIndex(usize);
 
@@ -849,6 +1033,7 @@ struct SubgroupIndex(usize);
 ///   [`CiteGroup`]s into subgroups assigned to the same bibliography).
 /// - retaining data structures that can be used to show the hayagriva output as
 ///   [`Content`] for bibliography and citation group elements.
+#[cfg(feature = "bibliography")]
 fn prepare<'a>(engine: &mut Engine, bibs_and_groups: &'a [Content]) -> Preparation<'a> {
     // Maps from citations to bibliography indices for citations that were
     // explicitly selected via a bibliography with a `target`.
@@ -897,6 +1082,7 @@ fn prepare<'a>(engine: &mut Engine, bibs_and_groups: &'a [Content]) -> Preparati
 /// - storing a [`Subgroup`] for each of these in the approprate slot in `bibs`
 /// - creating a [`PreparedCiteGroup`] which can be used to stitch the shown
 ///   content for the subgroups together after it was rendered with hayagriva.
+#[cfg(feature = "bibliography")]
 fn prepare_cite_group<'a>(
     bibs: &mut [PreparedBibliography<'a>],
     bib_cursor: usize,
@@ -977,6 +1163,7 @@ fn prepare_cite_group<'a>(
 /// Builds a [`Subgroup`] and stores it in the selected bibliography. Returns a
 /// [`GroupPart`] to remember that this subgroup belongs to the [`CiteGroup`]
 /// that's currently being prepared.
+#[cfg(feature = "bibliography")]
 fn save_subgroup<'a>(
     bibs: &mut [PreparedBibliography<'a>],
     bib_idx: BibIndex,
@@ -1006,6 +1193,7 @@ fn save_subgroup<'a>(
 /// 2. First preceding auto bibliography containing the citation key
 ///
 /// Returns `None` if no auto bibliography contains the key.
+#[cfg(feature = "bibliography")]
 fn select_auto_bib(
     citation: &Packed<CiteElem>,
     bibs: &[PreparedBibliography],
@@ -1024,6 +1212,7 @@ fn select_auto_bib(
 }
 
 /// Renders the bibliography and citation groups with hayagriva.
+#[cfg(feature = "bibliography")]
 fn render<'a>(
     bib: &PreparedBibliography<'a>,
     offsets: &mut FxHashMap<Smart<&'a str>, usize>,
@@ -1114,6 +1303,7 @@ fn render<'a>(
 ///
 /// For styles with `second-field-align` (like IEEE), the number resides in
 /// the item's first field rather than in its content.
+#[cfg(feature = "bibliography")]
 fn displays_citation_number(item: &hayagriva::BibliographyItem) -> bool {
     item.content.find_meta(&hayagriva::ElemMeta::CitationNumber).is_some()
         || item.first_field.as_ref().is_some_and(|child| match child {
@@ -1129,6 +1319,7 @@ fn displays_citation_number(item: &hayagriva::BibliographyItem) -> bool {
 }
 
 /// Creates a hayagriva citation item for a citation element.
+#[cfg(feature = "bibliography")]
 fn citation_item<'a>(
     entry: &'a hayagriva::Entry,
     child: &'a Packed<CiteElem>,
@@ -1160,6 +1351,7 @@ fn citation_item<'a>(
 /// Produces the structured content for all [`BibliographyElem`]s in the
 /// document. The output of this is directly stored in the [`Works`] and
 /// consumed by the target-specific bibliography show rules.
+#[cfg(feature = "bibliography")]
 fn show_bibliographies(
     world: Tracked<dyn World + '_>,
     p: &Preparation,
@@ -1187,6 +1379,7 @@ fn show_bibliographies(
 
 /// Turns a bibliography rendered with hayagriva into a final
 /// [`RenderedBibliography`].
+#[cfg(feature = "bibliography")]
 fn show_bibliography(
     world: Tracked<dyn World + '_>,
     bib: &PreparedBibliography,
@@ -1233,6 +1426,7 @@ fn show_bibliography(
 /// Produces the content for all [`CiteGroup`]s in the document. The output of
 /// this is directly stored in the [`Works`] and consumed by [`CiteGroup`] show
 /// rule.
+#[cfg(feature = "bibliography")]
 fn show_cite_groups(
     world: Tracked<dyn World + '_>,
     p: Preparation,
@@ -1255,6 +1449,7 @@ fn show_cite_groups(
 /// Produces the content for a [`CiteGroup`] by stitching together the hayagriva
 /// output for each subgroup and interspersing potential space elements that
 /// were retained between subgroups.
+#[cfg(feature = "bibliography")]
 fn show_cite_group(
     world: Tracked<dyn World + '_>,
     group: &PreparedCiteGroup,
@@ -1277,6 +1472,7 @@ fn show_cite_group(
 }
 
 /// Displays a single citation subgroup.
+#[cfg(feature = "bibliography")]
 fn show_subgroup(
     world: Tracked<dyn World + '_>,
     group: &Subgroup,
@@ -1319,6 +1515,7 @@ fn show_subgroup(
 ///
 /// This is used by bibliography entries to link back to the first citation that
 /// references them.
+#[cfg(feature = "bibliography")]
 fn links_to_citations(groups: &[Subgroup]) -> FxHashMap<ResolvedPicoStr, Location> {
     let mut map = FxHashMap::default();
     for group in groups {
@@ -1335,6 +1532,7 @@ fn links_to_citations(groups: &[Subgroup]) -> FxHashMap<ResolvedPicoStr, Locatio
 ///
 /// This is used by citations to link forward to the bibliography entry they
 /// reference.
+#[cfg(feature = "bibliography")]
 fn links_to_entries<'a>(
     p: &Preparation,
     rendered: &'a [hayagriva::Rendered],
@@ -1353,11 +1551,13 @@ fn links_to_entries<'a>(
 /// derived from the bibliography's location. This way, citations can link to
 /// them without having to query for them (which would incur an extra layout
 /// iteration).
+#[cfg(feature = "bibliography")]
 fn entry_location(bib: &PreparedBibliography, k: usize) -> Location {
     bib.elem.location().unwrap().variant(k + 1)
 }
 
 /// Additional data needed to show hayagriva elements as content.
+#[cfg(feature = "bibliography")]
 struct ShowCtx<'a> {
     /// The world that is used to evaluate mathematical material.
     world: Tracked<'a, dyn World + 'a>,
@@ -1377,6 +1577,7 @@ struct ShowCtx<'a> {
 /// `is_citation` dictates whether whitespace at the start of the citation
 /// will be eliminated. Some CSL styles yield whitespace at the start of
 /// their citations, which should instead be handled by Typst.
+#[cfg(feature = "bibliography")]
 fn show_elem_children(
     ctx: &ShowCtx,
     elems: &hayagriva::ElemChildren,
@@ -1396,6 +1597,7 @@ fn show_elem_children(
 }
 
 /// Displays a rendered hayagriva element.
+#[cfg(feature = "bibliography")]
 fn show_elem_child(
     ctx: &ShowCtx,
     elem: &hayagriva::ElemChild,
@@ -1416,6 +1618,7 @@ fn show_elem_child(
 }
 
 /// Displays a block-level element.
+#[cfg(feature = "bibliography")]
 fn show_elem(
     ctx: &ShowCtx,
     elem: &hayagriva::Elem,
@@ -1466,6 +1669,7 @@ fn show_elem(
 }
 
 /// Displays math.
+#[cfg(feature = "bibliography")]
 fn show_math(ctx: &ShowCtx, math: &str) -> Content {
     let library = ctx.world.library();
     (library.routines.eval_string)(
@@ -1485,6 +1689,7 @@ fn show_math(ctx: &ShowCtx, math: &str) -> Content {
 }
 
 /// Displays a link.
+#[cfg(feature = "bibliography")]
 fn show_link(
     ctx: &ShowCtx,
     text: &hayagriva::Formatted,
@@ -1497,12 +1702,14 @@ fn show_link(
 }
 
 /// Displays transparent pass-through content.
+#[cfg(feature = "bibliography")]
 fn show_transparent(ctx: &ShowCtx, i: usize, format: &hayagriva::Formatting) -> Content {
     let content = (ctx.supplement)(i).unwrap_or_default();
     show_with_formatting(content, format)
 }
 
 /// Displays formatted hayagriva text as content.
+#[cfg(feature = "bibliography")]
 fn show_formatted(
     ctx: &ShowCtx,
     formatted: &hayagriva::Formatted,
@@ -1516,6 +1723,7 @@ fn show_formatted(
 }
 
 /// Applies hayagriva formatting to content.
+#[cfg(feature = "bibliography")]
 fn show_with_formatting(mut content: Content, format: &hayagriva::Formatting) -> Content {
     match format.font_style {
         citationberg::FontStyle::Normal => {}
@@ -1569,6 +1777,7 @@ fn show_with_formatting(mut content: Content, format: &hayagriva::Formatting) ->
 }
 
 /// Creates a locale code from language and optionally region.
+#[cfg(feature = "bibliography")]
 fn locale(lang: Lang, region: Option<Region>) -> citationberg::LocaleCode {
     let mut value = String::with_capacity(5);
     value.push_str(lang.as_str());
@@ -1609,9 +1818,11 @@ pub struct CslIndentElem {
 /// This is separate from `QueryIntrospection` so that we can customize the
 /// diagnostic as the `CiteGroup` is internal. The default query message is also
 /// not that helpful in this case.
+#[cfg(feature = "bibliography")]
 #[derive(Debug, Clone, PartialEq, Hash)]
 struct BibliographyIntrospection(Span);
 
+#[cfg(feature = "bibliography")]
 impl Introspect for BibliographyIntrospection {
     type Output = EcoVec<Content>;
 
@@ -1650,6 +1861,7 @@ fn bibliography_could_not_be_located() -> HintedString {
 }
 
 /// The diagnostic when a citation is not picked up by any bibliography.
+#[cfg(feature = "bibliography")]
 fn uncovered_citation(
     citation: &Packed<CiteElem>,
     bibs: &[PreparedBibliography],
@@ -1679,6 +1891,7 @@ fn uncovered_citation(
 
 /// The diagnostic when a citation is explicitly targeted by a bibliography,
 /// but its key does not exist in said bibliography.
+#[cfg(feature = "bibliography")]
 fn key_does_not_exist(
     citation: &Packed<CiteElem>,
     bib: &PreparedBibliography,
@@ -1692,6 +1905,7 @@ fn key_does_not_exist(
 }
 
 /// The error message when a CSL style cannot be used for bibliographies.
+#[cfg(feature = "bibliography")]
 #[cold]
 fn style_unsuitable(source: &CslSource) -> EcoString {
     match source {
@@ -1703,7 +1917,7 @@ fn style_unsuitable(source: &CslSource) -> EcoString {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "bibliography"))]
 mod tests {
     use super::*;
 

@@ -1,14 +1,11 @@
-use std::fmt::{self, Debug, Formatter};
-use std::hash::{Hash, Hasher};
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 
-use ecow::{EcoString, eco_format};
+use ecow::EcoString;
 use typst_syntax::Spanned;
-use wasmi::Memory;
 
 use crate::diag::{At, SourceResult, StrResult, bail};
 use crate::engine::Engine;
-use crate::foundations::{Binding, Bytes, Func, Module, Scope, Value, cast, func, scope};
+use crate::foundations::{Bytes, Func, Module, Value, cast, func, scope};
 use crate::loading::{DataSource, Load};
 
 /// Loads a WebAssembly module.
@@ -237,8 +234,30 @@ cast! {
     v: Func => v.to_plugin().ok_or("expected plugin function")?.clone(),
 }
 
+// The `Plugin` type (and everything it privately owns) is the only part of
+// this file that actually needs the `wasmi` WebAssembly interpreter. It never
+// leaks outside this module (only the opaque `Plugin`/`PluginFunc` names do),
+// so with `wasm-plugins` off we swap it for a stub of the same private shape
+// that always errors instead of pulling `wasmi` (+ its `wasmparser` dep) into
+// the build. See docs/rust-compile-time.md for the cost this removes.
+#[cfg(feature = "wasm-plugins")]
+use std::fmt::{self, Debug, Formatter};
+#[cfg(feature = "wasm-plugins")]
+use std::hash::{Hash, Hasher};
+#[cfg(feature = "wasm-plugins")]
+use std::sync::Mutex;
+
+#[cfg(feature = "wasm-plugins")]
+use ecow::eco_format;
+#[cfg(feature = "wasm-plugins")]
+use wasmi::Memory;
+
+#[cfg(feature = "wasm-plugins")]
+use crate::foundations::{Binding, Scope};
+
 /// A plugin with potentially multiple instances for multi-threaded
 /// execution.
+#[cfg(feature = "wasm-plugins")]
 struct Plugin {
     /// Shared by all variants of the plugin.
     base: Arc<PluginBase>,
@@ -256,6 +275,7 @@ struct Plugin {
     fingerprint: u128,
 }
 
+#[cfg(feature = "wasm-plugins")]
 impl Plugin {
     /// Create a plugin and turn it into a module.
     #[comemo::memoize]
@@ -380,18 +400,21 @@ impl Plugin {
     }
 }
 
+#[cfg(feature = "wasm-plugins")]
 impl Debug for Plugin {
     fn fmt(&self, f: &mut Formatter) -> fmt::Result {
         f.pad("Plugin(..)")
     }
 }
 
+#[cfg(feature = "wasm-plugins")]
 impl PartialEq for Plugin {
     fn eq(&self, other: &Self) -> bool {
         self.base.bytes == other.base.bytes && self.fingerprint == other.fingerprint
     }
 }
 
+#[cfg(feature = "wasm-plugins")]
 impl Hash for Plugin {
     fn hash<H: Hasher>(&self, state: &mut H) {
         self.base.bytes.hash(state);
@@ -400,6 +423,7 @@ impl Hash for Plugin {
 }
 
 /// Shared by all pooled & transitioned variants of the plugin.
+#[cfg(feature = "wasm-plugins")]
 struct PluginBase {
     /// The raw WebAssembly bytes.
     bytes: Bytes,
@@ -410,6 +434,7 @@ struct PluginBase {
 }
 
 /// An single plugin instance for single-threaded execution.
+#[cfg(feature = "wasm-plugins")]
 struct PluginInstance {
     /// The underlying wasmi instance.
     instance: wasmi::Instance,
@@ -418,6 +443,7 @@ struct PluginInstance {
 }
 
 /// A snapshot of a plugin instance.
+#[cfg(feature = "wasm-plugins")]
 struct Snapshot {
     /// The number of pages in the main memory.
     mem_pages: u64,
@@ -425,6 +451,7 @@ struct Snapshot {
     mem_data: Vec<u8>,
 }
 
+#[cfg(feature = "wasm-plugins")]
 impl PluginInstance {
     /// Create a new execution instance of a plugin, potentially restoring
     /// a snapshot.
@@ -555,6 +582,7 @@ impl PluginInstance {
 }
 
 /// The persistent store data used for communication between store and host.
+#[cfg(feature = "wasm-plugins")]
 #[derive(Default)]
 struct CallData {
     /// Arguments for a current call.
@@ -567,6 +595,7 @@ struct CallData {
 
 /// If there was an error reading/writing memory, keep the offset + length to
 /// display an error message.
+#[cfg(feature = "wasm-plugins")]
 struct MemoryError {
     offset: u32,
     length: u32,
@@ -574,6 +603,7 @@ struct MemoryError {
 }
 
 /// Write the arguments to the plugin function into the plugin's memory.
+#[cfg(feature = "wasm-plugins")]
 fn wasm_minimal_protocol_write_args_to_buffer(
     mut caller: wasmi::Caller<CallData>,
     ptr: u32,
@@ -595,6 +625,7 @@ fn wasm_minimal_protocol_write_args_to_buffer(
 }
 
 /// Extracts the output of the plugin function from the plugin's memory.
+#[cfg(feature = "wasm-plugins")]
 fn wasm_minimal_protocol_send_result_to_host(
     mut caller: wasmi::Caller<CallData>,
     ptr: u32,
@@ -609,4 +640,34 @@ fn wasm_minimal_protocol_send_result_to_host(
         return;
     }
     caller.data_mut().output = buffer;
+}
+
+/// Stand-in for [`Plugin`] when `wasm-plugins` is disabled: same private
+/// shape and method signatures, so `PluginFunc` and the `Func::Plugin` variant
+/// (which are always compiled — they're matched on unconditionally elsewhere
+/// in the crate/workspace) still have a concrete type to name, but nothing
+/// here ever names `wasmi`. Never actually constructed: `plugin()`'s only
+/// caller of `Plugin::module` is above, and it always errors before producing
+/// an `Ok(Self)`.
+#[cfg(not(feature = "wasm-plugins"))]
+#[derive(Debug, PartialEq, Hash)]
+struct Plugin(());
+
+#[cfg(not(feature = "wasm-plugins"))]
+impl Plugin {
+    fn module(_bytes: Bytes) -> StrResult<Module> {
+        bail!("WebAssembly plugin support is not available in this build of Typst")
+    }
+
+    fn call(&self, _func: &str, _args: Vec<Bytes>) -> StrResult<Bytes> {
+        unreachable!("Plugin is never constructed when wasm-plugins is disabled")
+    }
+
+    fn transition(&self, _func: &str, _args: Vec<Bytes>) -> StrResult<Plugin> {
+        unreachable!("Plugin is never constructed when wasm-plugins is disabled")
+    }
+
+    fn into_module(self) -> Module {
+        unreachable!("Plugin is never constructed when wasm-plugins is disabled")
+    }
 }
