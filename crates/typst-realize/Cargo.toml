@@ -14,7 +14,7 @@ readme = { workspace = true }
 
 [dependencies]
 typst-html = { workspace = true }
-typst-library = { workspace = true, default-features = false }
+typst-library = { workspace = true }
 typst-macros = { workspace = true }
 typst-syntax = { workspace = true }
 typst-timing = { workspace = true }

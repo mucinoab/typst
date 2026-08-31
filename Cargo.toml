@@ -24,7 +24,14 @@ typst-html = { path = "crates/typst-html", version = "0.15.1" }
 typst-ide = { path = "crates/typst-ide", version = "0.15.1" }
 typst-kit = { path = "crates/typst-kit", version = "0.15.1", default-features = false }
 typst-layout = { path = "crates/typst-layout", version = "0.15.1" }
-typst-library = { path = "crates/typst-library", version = "0.15.1" }
+# `default-features = false` is set HERE, at the workspace root, not on the
+# individual members: cargo 1.98 (the toolchain this fork is consumed by)
+# rejects `default-features = false` alongside `workspace = true` with
+# "cannot override workspace's default-features", and one unparseable member
+# fails the whole workspace load. See docs/rust-compile-time.md in the
+# consuming repo. typst-library itself still defaults both features ON, so a
+# direct dependant outside this workspace gets upstream behaviour.
+typst-library = { path = "crates/typst-library", version = "0.15.1", default-features = false }
 typst-macros = { path = "crates/typst-macros", version = "0.15.1" }
 typst-pdf = { path = "crates/typst-pdf", version = "0.15.1" }
 typst-realize = { path = "crates/typst-realize", version = "0.15.1" }
