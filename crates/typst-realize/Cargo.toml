@@ -22,6 +22,8 @@ default = [
     "lorem",
     "packages",
     "pdf-images",
+    "reference",
+    "regex-perf",
     "syntax-highlighting",
     "timing",
     "wasm-plugins",
@@ -34,6 +36,8 @@ hyphenation = ["typst-html?/hyphenation"]
 lorem = ["typst-html?/lorem", "typst-library/lorem"]
 packages = ["typst-html?/packages", "typst-library/packages", "typst-syntax/packages"]
 pdf-images = ["typst-html?/pdf-images", "typst-library/pdf-images"]
+reference = ["typst-library/reference"]
+regex-perf = ["typst-library/regex-perf"]
 syntax-highlighting = [
     "typst-html?/syntax-highlighting",
     "typst-library/syntax-highlighting",

@@ -45,8 +45,8 @@ use super::raw::RawContent;
 use crate::diag::SourceResult;
 use crate::engine::Engine;
 use crate::foundations::{
-    Args, CastInfo, Construct, Content, LazyElementStore, NativeElement, NativeScope,
-    Packed, Repr, Scope, Set, StyleChain, Styles, Value,
+    Args, Construct, Content, LazyElementStore, NativeElement, NativeScope, Packed, Repr,
+    Scope, Set, StyleChain, Styles, Value,
 };
 use crate::text::{Lang, LocalName, Region};
 
@@ -329,9 +329,11 @@ pub struct FieldVtable<T: 'static = RawContent> {
     /// Whether the field is synthesized (i.e. initially not present).
     pub(super) synthesized: bool,
     /// Reflects what types the field's parameter accepts.
-    pub(super) input: fn() -> CastInfo,
+    #[cfg(feature = "reference")]
+    pub(super) input: fn() -> crate::foundations::CastInfo,
     /// Produces the default value of the field, if any. This would e.g. be
     /// `None` for a required parameter.
+    #[cfg(feature = "reference")]
     pub(super) default: Option<fn() -> Value>,
 
     /// Whether the field is set on the given element. Always true for required

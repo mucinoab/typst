@@ -104,6 +104,7 @@ impl Element {
     }
 
     /// Details about the element's fields.
+    #[cfg(feature = "reference")]
     pub fn params(&self) -> &'static [NativeParamInfo] {
         (self.vtable().store)().params.get_or_init(|| {
             self.vtable()
@@ -124,6 +125,12 @@ impl Element {
                 })
                 .collect()
         })
+    }
+
+    /// Parameter metadata is only available with the reference feature.
+    #[cfg(not(feature = "reference"))]
+    pub fn params(&self) -> &'static [NativeParamInfo] {
+        &[]
     }
 
     /// Extract the field ID for the given field name.

@@ -23,6 +23,8 @@ default = [
     "packages",
     "pdf-attachments",
     "pdf-images",
+    "reference",
+    "regex-perf",
     "syntax-highlighting",
     "timing",
     "wasm-plugins",
@@ -36,6 +38,8 @@ lorem = ["typst-library/lorem", "typst-layout/lorem"]
 packages = ["typst-library/packages", "typst-syntax/packages", "typst-layout/packages"]
 pdf-attachments = ["dep:infer"]
 pdf-images = ["krilla/pdf", "typst-library/pdf-images", "typst-layout/pdf-images"]
+reference = ["typst-library/reference"]
+regex-perf = ["typst-library/regex-perf"]
 syntax-highlighting = [
     "typst-library/syntax-highlighting",
     "typst-layout/syntax-highlighting",

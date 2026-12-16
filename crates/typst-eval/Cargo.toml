@@ -20,6 +20,8 @@ default = [
     "lorem",
     "packages",
     "pdf-images",
+    "reference",
+    "regex-perf",
     "syntax-highlighting",
     "timing",
     "wasm-plugins",
@@ -30,6 +32,8 @@ html = ["typst-library/html"]
 lorem = ["typst-library/lorem"]
 packages = ["dep:toml", "typst-library/packages", "typst-syntax/packages"]
 pdf-images = ["typst-library/pdf-images"]
+reference = ["typst-library/reference"]
+regex-perf = ["typst-library/regex-perf"]
 syntax-highlighting = ["typst-library/syntax-highlighting"]
 timing = ["typst-library/timing", "typst-syntax/timing", "typst-timing/timing"]
 wasm-plugins = ["typst-library/wasm-plugins"]

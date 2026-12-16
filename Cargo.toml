@@ -25,7 +25,7 @@ typst-ide = { path = "crates/typst-ide", version = "0.15.1" }
 typst-kit = { path = "crates/typst-kit", version = "0.15.1", default-features = false }
 typst-layout = { path = "crates/typst-layout", version = "0.15.1", default-features = false }
 typst-library = { path = "crates/typst-library", version = "0.15.1", default-features = false }
-typst-macros = { path = "crates/typst-macros", version = "0.15.1" }
+typst-macros = { path = "crates/typst-macros", version = "0.15.1", default-features = false }
 typst-pdf = { path = "crates/typst-pdf", version = "0.15.1", default-features = false }
 typst-realize = { path = "crates/typst-realize", version = "0.15.1", default-features = false }
 typst-render = { path = "crates/typst-render", version = "0.15.1", default-features = false }
@@ -101,7 +101,9 @@ portable-atomic = "1.6"
 proc-macro2 = "1"
 quote = "1"
 rayon = "1.7.0"
-regex = "1"
+# Keep Unicode matching and capture semantics in small renderers. The
+# default CLI also wants the optional accelerated search engines.
+regex = { version = "1", default-features = false, features = ["std", "unicode"] }
 regex-syntax = "0.8"
 resvg = { version = "0.47", default-features = false, features = ["raster-images"] }
 roxmltree = "0.21"

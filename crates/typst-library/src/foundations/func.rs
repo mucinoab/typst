@@ -206,6 +206,7 @@ impl Func {
     }
 
     /// Get details about this function's parameters if available.
+    /// Native signatures require the `reference` feature.
     pub fn params(&self) -> impl Iterator<Item = ParamInfo> {
         match &self.inner {
             FuncInner::Native(native) => {
@@ -783,4 +784,20 @@ pub enum ClosureParamInfo {
     Sink { name: Option<EcoString> },
     /// A named parameter with its name and default value.
     Named { name: EcoString, default: Value },
+}
+
+#[test]
+fn native_reference_metadata() {
+    use crate::foundations::calc;
+    use crate::text::TextElem;
+
+    let enabled = cfg!(feature = "reference");
+    let func = calc::abs::func();
+    let text = Element::of::<TextElem>();
+    assert_eq!(func.name(), Some("abs"));
+    assert_eq!(func.docs().is_some_and(|s| !s.is_empty()), enabled);
+    assert_eq!(func.params().next().is_some(), enabled);
+    assert_eq!(!text.docs().is_empty(), enabled);
+    assert_eq!(!text.params().is_empty(), enabled);
+    assert!(text.field_id("size").is_some());
 }

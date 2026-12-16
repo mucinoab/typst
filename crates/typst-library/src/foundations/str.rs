@@ -1103,3 +1103,11 @@ cast! {
     v: Str => Self::Str(v),
     v: Func => Self::Func(v)
 }
+
+#[test]
+fn regex_preserves_unicode_captures() {
+    let re = Regex::new(r"(?i)^(\p{Letter}+)\s+(\d+)$").unwrap();
+    let captures = re.captures("Álgebra ١٢").unwrap();
+    assert_eq!(&captures[1], "Álgebra");
+    assert_eq!(&captures[2], "١٢");
+}

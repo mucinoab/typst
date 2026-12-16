@@ -22,6 +22,8 @@ default = [
     "lorem",
     "packages",
     "pdf-images",
+    "reference",
+    "regex-perf",
     "syntax-highlighting",
     "timing",
     "wasm-plugins",
@@ -79,6 +81,8 @@ pdf-images = [
     "typst-library/pdf-images",
     "typst-realize/pdf-images",
 ]
+reference = ["typst-library/reference"]
+regex-perf = ["typst-library/regex-perf"]
 syntax-highlighting = [
     "typst-eval/syntax-highlighting",
     "typst-html?/syntax-highlighting",

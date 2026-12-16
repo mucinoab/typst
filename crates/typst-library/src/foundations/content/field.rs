@@ -90,7 +90,9 @@ impl<E: RequiredField<I>, const I: u8> RequiredFieldData<E, I> {
             variadic: false,
             settable: false,
             synthesized: false,
+            #[cfg(feature = "reference")]
             input: || <E::Type as Reflect>::input(),
+            #[cfg(feature = "reference")]
             default: None,
             has: |_| true,
             get: |elem| Some((E::FIELD.get)(elem).clone().into_value()),
@@ -117,7 +119,9 @@ impl<E: RequiredField<I>, const I: u8> RequiredFieldData<E, I> {
             variadic: true,
             settable: false,
             synthesized: false,
+            #[cfg(feature = "reference")]
             input: || <<E::Type as Container>::Inner as Reflect>::input(),
+            #[cfg(feature = "reference")]
             default: None,
             has: |_| true,
             get: |elem| Some((E::FIELD.get)(elem).clone().into_value()),
@@ -171,7 +175,9 @@ impl<E: SynthesizedField<I>, const I: u8> SynthesizedFieldData<E, I> {
             variadic: false,
             settable: false,
             synthesized: true,
+            #[cfg(feature = "reference")]
             input: || <E::Type as Reflect>::input(),
+            #[cfg(feature = "reference")]
             default: None,
             has: |elem| (E::FIELD.get)(elem).is_some(),
             get: |elem| (E::FIELD.get)(elem).clone().map(|v| v.into_value()),
@@ -198,6 +204,8 @@ pub struct ExternalFieldData<E: ExternalField<I>, const I: u8> {
     name: &'static str,
     docs: &'static str,
     def_site: DefSite,
+    // External fields only contribute to the documented signature.
+    #[cfg_attr(not(feature = "reference"), expect(dead_code))]
     default: fn() -> E::Type,
 }
 
@@ -227,7 +235,9 @@ impl<E: ExternalField<I>, const I: u8> ExternalFieldData<E, I> {
             variadic: false,
             settable: false,
             synthesized: false,
+            #[cfg(feature = "reference")]
             input: || <E::Type as Reflect>::input(),
+            #[cfg(feature = "reference")]
             default: Some(|| (E::FIELD.default)().into_value()),
             has: |_| false,
             get: |_| None,
@@ -301,7 +311,9 @@ impl<E: SettableField<I>, const I: u8> SettableFieldData<E, I> {
             variadic: false,
             settable: true,
             synthesized: false,
+            #[cfg(feature = "reference")]
             input: || <E::Type as Reflect>::input(),
+            #[cfg(feature = "reference")]
             default: Some(|| E::default().into_value()),
             has: |elem| (E::FIELD.get)(elem).is_set(),
             get: |elem| (E::FIELD.get)(elem).as_option().clone().map(|v| v.into_value()),
@@ -416,7 +428,9 @@ impl<E: SettableProperty<I>, const I: u8> SettablePropertyData<E, I> {
             variadic: false,
             settable: true,
             synthesized: false,
+            #[cfg(feature = "reference")]
             input: || <E::Type as Reflect>::input(),
+            #[cfg(feature = "reference")]
             default: Some(|| E::default().into_value()),
             has: |_| false,
             get: |_| None,

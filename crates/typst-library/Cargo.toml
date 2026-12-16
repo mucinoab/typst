@@ -20,6 +20,8 @@ default = [
     "lorem",
     "packages",
     "pdf-images",
+    "reference",
+    "regex-perf",
     "syntax-highlighting",
     "timing",
     "wasm-plugins",
@@ -30,6 +32,8 @@ html = []
 lorem = ["dep:lipsum"]
 packages = ["typst-syntax/packages"]
 pdf-images = ["dep:hayro-syntax"]
+reference = ["typst-macros/reference"]
+regex-perf = ["regex/perf"]
 syntax-highlighting = ["dep:syntect", "dep:two-face"]
 timing = ["typst-syntax/timing", "typst-timing/timing"]
 wasm-plugins = ["dep:wasmi"]

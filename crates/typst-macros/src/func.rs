@@ -321,6 +321,17 @@ fn create_func_data(func: &Func) -> TokenStream {
         .chain(&func.params)
         .map(|param| create_param_info(param, &def_site_key));
 
+    // The wrapper above parses and validates arguments independently of the
+    // lazily generated signatures consumed by documentation and completion.
+    let (params, returns) = if cfg!(feature = "reference") {
+        (
+            quote! { ::std::vec![#(#params),*] },
+            quote! { <#returns as #foundations::Reflect>::output() },
+        )
+    } else {
+        (quote! { ::std::vec::Vec::new() }, quote! { #foundations::CastInfo::Any })
+    };
+
     let name = if *constructor {
         quote! { <#parent as #foundations::NativeType>::NAME }
     } else {
@@ -337,8 +348,8 @@ fn create_func_data(func: &Func) -> TokenStream {
             keywords: &[#(#keywords),*],
             contextual: #contextual,
             scope: ::std::sync::LazyLock::new(&|| #scope),
-            params: ::std::sync::LazyLock::new(&|| ::std::vec![#(#params),*]),
-            returns:  ::std::sync::LazyLock::new(&|| <#returns as #foundations::Reflect>::output()),
+            params: ::std::sync::LazyLock::new(&|| #params),
+            returns: ::std::sync::LazyLock::new(&|| #returns),
         }
     }
 }

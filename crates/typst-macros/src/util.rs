@@ -23,6 +23,10 @@ macro_rules! bail {
 
 /// Extract documentation comments from an attribute list.
 pub fn documentation(attrs: &[syn::Attribute]) -> String {
+    if !cfg!(feature = "reference") {
+        return String::new();
+    }
+
     let mut doc = String::new();
 
     // Parse doc comments.

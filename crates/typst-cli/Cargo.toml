@@ -23,7 +23,7 @@ typst-bundle = { workspace = true }
 typst-eval = { workspace = true, features = ["default"] }
 typst-layout = { workspace = true, features = ["default"] }
 typst-html = { workspace = true, features = ["default"] }
-typst-macros = { workspace = true }
+typst-macros = { workspace = true, features = ["default"] }
 typst-pdf = { workspace = true, features = ["default"] }
 typst-render = { workspace = true, features = ["default"] }
 typst-svg = { workspace = true, features = ["default"] }
