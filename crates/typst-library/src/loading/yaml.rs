@@ -1,10 +1,10 @@
 use ecow::eco_format;
 use typst_syntax::Spanned;
 
-use crate::diag::{At, LineCol, LoadError, LoadedWithin, ReportTextPos, SourceResult};
+use crate::diag::{At, LoadedWithin, SourceResult};
 use crate::engine::Engine;
 use crate::foundations::{Str, Value, func, scope};
-use crate::loading::{DataSource, Load};
+use crate::loading::{DataSource, Load, format_yaml_error};
 
 /// Reads structured data from a YAML file.
 ///
@@ -118,17 +118,4 @@ impl yaml {
             .map_err(|err| eco_format!("failed to encode value as YAML ({err})"))
             .at(span)
     }
-}
-
-/// Format the user-facing YAML error message.
-pub fn format_yaml_error(error: serde_yaml::Error) -> LoadError {
-    let pos = error
-        .location()
-        .map(|loc| {
-            let line_col = LineCol::one_based(loc.line(), loc.column());
-            let range = loc.index()..loc.index();
-            ReportTextPos::full(range, line_col)
-        })
-        .unwrap_or_default();
-    LoadError::text(pos, "failed to parse YAML", error)
 }

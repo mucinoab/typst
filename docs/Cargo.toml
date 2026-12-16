@@ -10,15 +10,15 @@ publish = false
 typst = { workspace = true }
 typst-assets = { workspace = true, features = ["fonts"] }
 typst-dev-assets = { workspace = true }
-typst-eval = { workspace = true }
-typst-html = { workspace = true }
-typst-svg = { workspace = true }
-typst-layout = { workspace = true }
+typst-eval = { workspace = true, features = ["default"] }
+typst-html = { workspace = true, features = ["default"] }
+typst-svg = { workspace = true, features = ["default"] }
+typst-layout = { workspace = true, features = ["default"] }
 typst-bundle = { workspace = true }
-typst-library = { workspace = true }
-typst-pdf = { workspace = true }
-typst-render = { workspace = true }
-typst-timing = { workspace = true }
+typst-library = { workspace = true, features = ["default"] }
+typst-pdf = { workspace = true, features = ["default"] }
+typst-render = { workspace = true, features = ["default"] }
+typst-timing = { workspace = true, features = ["default"] }
 typst-utils = { workspace = true }
 az = { workspace = true }
 base64 = { workspace = true }

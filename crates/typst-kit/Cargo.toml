@@ -13,9 +13,9 @@ readme = { workspace = true }
 [dependencies]
 typst-assets = { workspace = true, optional = true }
 typst-bundle = { workspace = true, optional = true }
-typst-library = { workspace = true }
-typst-syntax = { workspace = true }
-typst-timing = { workspace = true }
+typst-library = { workspace = true, features = ["default"] }
+typst-syntax = { workspace = true, features = ["default"] }
+typst-timing = { workspace = true, features = ["default"] }
 typst-utils = { workspace = true }
 chrono = { workspace = true, optional = true }
 codespan-reporting = { workspace = true, optional = true }

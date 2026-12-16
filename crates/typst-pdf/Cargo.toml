@@ -12,6 +12,42 @@ categories = { workspace = true }
 keywords = { workspace = true }
 readme = { workspace = true }
 
+[features]
+default = [
+    "bibliography",
+    "cjk-linebreak",
+    "data-loading",
+    "html",
+    "hyphenation",
+    "lorem",
+    "packages",
+    "pdf-attachments",
+    "pdf-images",
+    "syntax-highlighting",
+    "timing",
+    "wasm-plugins",
+]
+bibliography = ["typst-library/bibliography", "typst-layout/bibliography"]
+cjk-linebreak = ["typst-layout/cjk-linebreak"]
+data-loading = ["typst-library/data-loading", "typst-layout/data-loading"]
+html = ["typst-library/html", "typst-layout/html"]
+hyphenation = ["typst-layout/hyphenation"]
+lorem = ["typst-library/lorem", "typst-layout/lorem"]
+packages = ["typst-library/packages", "typst-syntax/packages", "typst-layout/packages"]
+pdf-attachments = ["dep:infer"]
+pdf-images = ["krilla/pdf", "typst-library/pdf-images", "typst-layout/pdf-images"]
+syntax-highlighting = [
+    "typst-library/syntax-highlighting",
+    "typst-layout/syntax-highlighting",
+]
+timing = [
+    "typst-library/timing",
+    "typst-syntax/timing",
+    "typst-timing/timing",
+    "typst-layout/timing",
+]
+wasm-plugins = ["typst-library/wasm-plugins", "typst-layout/wasm-plugins"]
+
 [dependencies]
 typst-assets = { workspace = true }
 typst-library = { workspace = true }
@@ -28,7 +64,7 @@ ecow = { workspace = true }
 flate2 = { workspace = true }
 image = { workspace = true }
 indexmap = { workspace = true }
-infer = { workspace = true }
+infer = { workspace = true, optional = true }
 krilla = { workspace = true }
 krilla-svg = { workspace = true }
 rustc-hash = { workspace = true }

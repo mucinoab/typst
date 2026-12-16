@@ -327,7 +327,7 @@ impl Category {
 
 /// Construct the module with global definitions.
 fn global(
-    routines: &Routines,
+    _routines: &Routines,
     math: Module,
     inputs: Dict,
     features: &Features,
@@ -345,8 +345,9 @@ fn global(
 
     global.define("math", math);
     global.define("pdf", self::pdf::module(features));
+    #[cfg(feature = "html")]
     if features.is_enabled(Feature::Html) {
-        global.define("html", (routines.html_module)());
+        global.define("html", (_routines.html_module)());
     }
 
     prelude(&mut global);

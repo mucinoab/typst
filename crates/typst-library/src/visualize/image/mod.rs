@@ -1,9 +1,11 @@
 //! Image handling.
 
+#[cfg(feature = "pdf-images")]
 mod pdf;
 mod raster;
 mod svg;
 
+#[cfg(feature = "pdf-images")]
 pub use self::pdf::PdfImage;
 pub use self::raster::{
     ExchangeFormat, PixelEncoding, PixelFormat, RasterFormat, RasterImage,
@@ -14,12 +16,17 @@ use std::fmt::{self, Debug, Formatter};
 use std::num::NonZeroUsize;
 use std::sync::Arc;
 
-use ecow::{EcoString, eco_format};
+#[cfg(feature = "pdf-images")]
+use crate::diag::LoadError;
+use ecow::EcoString;
+#[cfg(feature = "pdf-images")]
+use ecow::eco_format;
+#[cfg(feature = "pdf-images")]
 use hayro_syntax::LoadPdfError;
 use typst_syntax::{Spanned, VirtualPath};
 use typst_utils::{LazyHash, NonZeroExt};
 
-use crate::diag::{At, LoadError, LoadedWithin, SourceResult, StrResult, bail, warning};
+use crate::diag::{At, LoadedWithin, SourceResult, StrResult, bail, warning};
 use crate::engine::Engine;
 use crate::foundations::{
     Bytes, Cast, Derived, Packed, Smart, StyleChain, Synthesize, cast, elem,
@@ -29,6 +36,7 @@ use crate::layout::{Length, Rel, Sizing};
 use crate::loading::{DataSource, Load, Loaded};
 use crate::model::Figurable;
 use crate::text::{LocalName, Locale, families};
+#[cfg(feature = "pdf-images")]
 use crate::visualize::image::pdf::PdfDocument;
 
 /// A raster or vector graphic.
@@ -259,6 +267,7 @@ impl Packed<ImageElem> {
                     .within(loaded)?,
                 )
             }
+            #[cfg(feature = "pdf-images")]
             ImageFormat::Vector(VectorFormat::Pdf) => {
                 let document = match PdfDocument::new(loaded.data.clone()) {
                     Ok(doc) => doc,
@@ -320,6 +329,10 @@ impl Packed<ImageElem> {
                 };
 
                 ImageKind::Pdf(pdf_image)
+            }
+            #[cfg(not(feature = "pdf-images"))]
+            ImageFormat::Vector(VectorFormat::Pdf) => {
+                bail!(span, "PDF images are disabled in this build")
             }
         };
 
@@ -447,7 +460,10 @@ impl Image {
         match &self.0.kind {
             ImageKind::Raster(raster) => raster.width() as f64,
             ImageKind::Svg(svg) => svg.width(),
+            #[cfg(feature = "pdf-images")]
             ImageKind::Pdf(pdf) => pdf.width() as f64,
+            #[cfg(not(feature = "pdf-images"))]
+            ImageKind::Pdf(pdf) => match *pdf {},
         }
     }
 
@@ -456,7 +472,10 @@ impl Image {
         match &self.0.kind {
             ImageKind::Raster(raster) => raster.height() as f64,
             ImageKind::Svg(svg) => svg.height(),
+            #[cfg(feature = "pdf-images")]
             ImageKind::Pdf(pdf) => pdf.height() as f64,
+            #[cfg(not(feature = "pdf-images"))]
+            ImageKind::Pdf(pdf) => match *pdf {},
         }
     }
 
@@ -496,6 +515,12 @@ impl Debug for Image {
             .finish()
     }
 }
+
+/// Keep the variant stable when exporters enable different sets of features.
+/// Without the decoder there is no way to construct a PDF image.
+#[cfg(not(feature = "pdf-images"))]
+#[derive(Clone, Hash)]
+pub enum PdfImage {}
 
 /// A kind of image.
 #[derive(Clone, Hash)]

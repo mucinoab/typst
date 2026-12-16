@@ -13,6 +13,7 @@ use bumpalo::Bump;
 use bumpalo::collections::{CollectIn, String as BumpString, Vec as BumpVec};
 use comemo::Track;
 use ecow::EcoString;
+#[cfg(feature = "html")]
 use typst_html::HtmlElem;
 use typst_library::diag::{At, SourceResult, bail, warning};
 use typst_library::engine::Engine;
@@ -1058,13 +1059,15 @@ static PAR: GroupingRule = GroupingRule {
             GroupingEffect::Trigger
         } else if elem == SpaceElem::ELEM {
             GroupingEffect::Inner
-        } else if let Some(elem) = content.to_packed::<HtmlElem>() {
-            if typst_html::tag::should_group_into_pars(elem.tag) {
-                GroupingEffect::Trigger
-            } else {
-                GroupingEffect::Neutral
-            }
         } else {
+            #[cfg(feature = "html")]
+            if let Some(elem) = content.to_packed::<HtmlElem>() {
+                return if typst_html::tag::should_group_into_pars(elem.tag) {
+                    GroupingEffect::Trigger
+                } else {
+                    GroupingEffect::Neutral
+                };
+            }
             GroupingEffect::Interrupt
         }
     },

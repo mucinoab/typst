@@ -1,26 +1,38 @@
 //! Data loading.
 
+#[cfg(feature = "data-loading")]
 #[path = "cbor.rs"]
 mod cbor_;
+#[cfg(feature = "data-loading")]
 #[path = "csv.rs"]
 mod csv_;
+#[cfg(feature = "data-loading")]
 #[path = "json.rs"]
 mod json_;
 #[path = "read.rs"]
 mod read_;
+#[cfg(feature = "data-loading")]
 #[path = "toml.rs"]
 mod toml_;
+#[cfg(feature = "data-loading")]
 #[path = "xml.rs"]
 mod xml_;
+#[cfg(feature = "data-loading")]
 #[path = "yaml.rs"]
 mod yaml_;
 
+#[cfg(feature = "data-loading")]
 pub use self::cbor_::*;
+#[cfg(feature = "data-loading")]
 pub use self::csv_::*;
+#[cfg(feature = "data-loading")]
 pub use self::json_::*;
 pub use self::read_::*;
+#[cfg(feature = "data-loading")]
 pub use self::toml_::*;
+#[cfg(feature = "data-loading")]
 pub use self::xml_::*;
+#[cfg(feature = "data-loading")]
 pub use self::yaml_::*;
 
 use comemo::Tracked;
@@ -34,12 +46,15 @@ use crate::foundations::{Bytes, OneOrMultiple, PathOrStr, Scope, Str, cast};
 pub(super) fn define(global: &mut Scope) {
     global.start_category(crate::Category::DataLoading);
     global.define_func::<read>();
-    global.define_func::<csv>();
-    global.define_func::<json>();
-    global.define_func::<toml>();
-    global.define_func::<yaml>();
-    global.define_func::<cbor>();
-    global.define_func::<xml>();
+    #[cfg(feature = "data-loading")]
+    {
+        global.define_func::<csv>();
+        global.define_func::<json>();
+        global.define_func::<toml>();
+        global.define_func::<yaml>();
+        global.define_func::<cbor>();
+        global.define_func::<xml>();
+    }
     global.reset_category();
 }
 
@@ -183,4 +198,19 @@ cast! {
     },
     v: Str => Self::Str(v),
     v: Bytes => Self::Bytes(v),
+}
+
+#[cfg(any(feature = "data-loading", feature = "bibliography"))]
+/// Format the user-facing YAML error message.
+pub fn format_yaml_error(error: serde_yaml::Error) -> crate::diag::LoadError {
+    use crate::diag::{LineCol, LoadError, ReportTextPos};
+    let pos = error
+        .location()
+        .map(|loc| {
+            let line_col = LineCol::one_based(loc.line(), loc.column());
+            let range = loc.index()..loc.index();
+            ReportTextPos::full(range, line_col)
+        })
+        .unwrap_or_default();
+    LoadError::text(pos, "failed to parse YAML", error)
 }

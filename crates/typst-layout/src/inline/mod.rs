@@ -163,6 +163,29 @@ fn layout_inline_impl<'a>(
     // Prepare configuration that is shared across the whole inline layout.
     let config = configuration(base, children, shared, par);
 
+    #[cfg(not(feature = "hyphenation"))]
+    if config.hyphenate != Some(false)
+        && let Some((elem, _)) = children
+            .iter()
+            .find(|(_, s)| s.get(TextElem::hyphenate) == Smart::Custom(true))
+    {
+        typst_library::diag::bail!(
+            elem.span(),
+            "dictionary hyphenation is disabled in this build"
+        );
+    }
+
+    #[cfg(not(feature = "cjk-linebreak"))]
+    if matches!(config.lang, Some(Lang::CHINESE | Lang::JAPANESE))
+        && let Some((elem, _)) = children.first()
+    {
+        engine.sink.warn(typst_library::diag::warning!(
+            elem.span(),
+            "specialized Chinese and Japanese line breaking is disabled in this build";
+            hint: "using standard Unicode line breaks";
+        ));
+    }
+
     // Collect all text into one string for BiDi analysis.
     let (text, segments, spans) = collect(children, engine, locator, &config, region)?;
 

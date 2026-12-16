@@ -1004,6 +1004,7 @@ pub struct MathmlItem<'a> {
     pub body: Option<MathItem<'a>>,
 }
 
+#[cfg(feature = "html")]
 impl<'a> MathmlItem<'a> {
     /// Creates a new MathML HTML element item.
     pub(crate) fn create(

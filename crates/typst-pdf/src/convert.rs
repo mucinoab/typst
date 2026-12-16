@@ -10,6 +10,7 @@ use krilla::embed::EmbedError;
 use krilla::error::{KrillaError, LimitError};
 use krilla::geom::{PathBuilder, Rect};
 use krilla::page::{PageLabel, PageSettings};
+#[cfg(feature = "pdf-images")]
 use krilla::pdf::PdfError;
 use krilla::surface::Surface;
 use krilla::tagging::ArtifactType;
@@ -30,6 +31,7 @@ use typst_library::visualize::{Geometry, Paint, SpotColorantName};
 use typst_syntax::Span;
 
 use crate::PdfOptions;
+#[cfg(feature = "pdf-attachments")]
 use crate::attach::attach_files;
 use crate::image::handle_image;
 use crate::link::{LinkAnnotation, handle_link};
@@ -84,7 +86,20 @@ pub fn convert(
     );
 
     convert_pages(&mut gc, &mut document)?;
+    #[cfg(feature = "pdf-attachments")]
     attach_files(&gc, &mut document)?;
+    #[cfg(not(feature = "pdf-attachments"))]
+    {
+        use typst_library::pdf::AttachElem;
+        if let Some(elem) =
+            gc.document.introspector().query(&AttachElem::ELEM.select()).first()
+        {
+            typst_library::diag::bail!(
+                elem.span(),
+                "PDF attachments are disabled in this build"
+            );
+        }
+    }
     let (doc_lang, tree) = tags::resolve(&mut gc)?;
 
     document.set_outline(build_outline(&gc));
@@ -468,6 +483,7 @@ fn finish(
                     hint: "convert the image to 8 bit instead";
                 )
             }
+            #[cfg(feature = "pdf-images")]
             KrillaError::Pdf(_, e, loc) => {
                 let span = to_span(loc);
                 match e {
@@ -528,6 +544,10 @@ fn finish(
                 "a PDF floating point number is larger than the allowed limit";
                 hint: "set the PDF version to PDF 1.5 or later";
             ),
+            // Another direct krilla consumer can enable its PDF variant.
+            #[cfg(not(feature = "pdf-images"))]
+            #[allow(unreachable_patterns)]
+            _ => bail!(Span::detached(), "PDF image embedding is disabled in this build"),
         },
     }
 }

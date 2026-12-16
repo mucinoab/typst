@@ -12,16 +12,26 @@ categories = { workspace = true }
 keywords = { workspace = true }
 readme = { workspace = true }
 
-# Both default on to match this crate's behavior before these features
-# existed — any other consumer of this fork gets the same output as
-# upstream unless it opts out with `default-features = false`.
 [features]
-default = ["bibliography", "wasm-plugins"]
-# The `bibliography()`/`cite()` elements. Pulls in `hayagriva` (+ its
-# `citationberg` dep transitively).
-bibliography = ["dep:hayagriva"]
-# The `plugin()` function (WebAssembly plugins). Pulls in `wasmi` (+ its
-# `wasmparser` dep transitively).
+default = [
+    "bibliography",
+    "data-loading",
+    "html",
+    "lorem",
+    "packages",
+    "pdf-images",
+    "syntax-highlighting",
+    "timing",
+    "wasm-plugins",
+]
+bibliography = ["dep:hayagriva", "dep:serde_yaml"]
+data-loading = ["dep:ciborium", "dep:csv", "dep:serde_json", "dep:serde_yaml", "dep:toml"]
+html = []
+lorem = ["dep:lipsum"]
+packages = ["typst-syntax/packages"]
+pdf-images = ["dep:hayro-syntax"]
+syntax-highlighting = ["dep:syntect", "dep:two-face"]
+timing = ["typst-syntax/timing", "typst-timing/timing"]
 wasm-plugins = ["dep:wasmi"]
 
 [dependencies]
@@ -34,24 +44,24 @@ arrayvec = { workspace = true }
 az = { workspace = true }
 bitflags = { workspace = true }
 bumpalo = { workspace = true }
-ciborium = { workspace = true }
+ciborium = { workspace = true, optional = true }
 codex = { workspace = true }
 comemo = { workspace = true }
-csv = { workspace = true }
+csv = { workspace = true, optional = true }
 ecow = { workspace = true }
 either = { workspace = true }
 flate2 = { workspace = true }
 fontdb = { workspace = true }
 glidesort = { workspace = true }
 hayagriva = { workspace = true, optional = true }
-hayro-syntax = { workspace = true }
+hayro-syntax = { workspace = true, optional = true }
 icu_properties = { workspace = true }
 image = { workspace = true }
 indexmap = { workspace = true }
 kamadak-exif = { workspace = true }
 kurbo = { workspace = true }
 libm = { workspace = true }
-lipsum = { workspace = true }
+lipsum = { workspace = true, optional = true }
 memchr = { workspace = true }
 moxcms = { workspace = true }
 palette = { workspace = true }
@@ -66,15 +76,15 @@ rust_decimal = { workspace = true }
 rustc-hash = { workspace = true }
 rustybuzz = { workspace = true }
 serde = { workspace = true }
-serde_json = { workspace = true }
-serde_yaml = { workspace = true }
+serde_json = { workspace = true, optional = true }
+serde_yaml = { workspace = true, optional = true }
 siphasher = { workspace = true }
 smallvec = { workspace = true }
-syntect = { workspace = true }
+syntect = { workspace = true, optional = true }
 time = { workspace = true }
-toml = { workspace = true }
+toml = { workspace = true, optional = true }
 ttf-parser = { workspace = true }
-two-face = { workspace = true }
+two-face = { workspace = true, optional = true }
 typed-arena = { workspace = true }
 unicode-math-class = { workspace = true }
 unicode-normalization = { workspace = true }

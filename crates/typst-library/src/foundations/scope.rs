@@ -422,6 +422,22 @@ fn cannot_mutate_constant(var: &str) -> HintedString {
 /// The error message when a variable wasn't found.
 #[cold]
 fn unknown_variable(var: &str) -> HintedString {
+    let disabled = match var {
+        #[cfg(not(feature = "data-loading"))]
+        "csv" | "json" | "toml" | "yaml" | "cbor" | "xml" => Some("data-loading"),
+        #[cfg(not(feature = "lorem"))]
+        "lorem" => Some("lorem"),
+        #[cfg(not(feature = "html"))]
+        "html" => Some("html"),
+        _ => None::<&str>,
+    };
+    if let Some(feature) = disabled {
+        return eco_format!(
+            "cannot use `{var}`: feature `{feature}` is disabled in this build"
+        )
+        .into();
+    }
+
     let mut res = HintedString::new(eco_format!("unknown variable: {var}"));
 
     if var.contains('-') {

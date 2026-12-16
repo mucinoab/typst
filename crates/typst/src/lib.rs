@@ -245,6 +245,9 @@ fn hint_invalid_main_file(
 
 /// HTML export will warn or error depending on whether the feature flag is enabled.
 fn warn_or_error_for_html(features: &Features, sink: &mut Sink) -> SourceResult<()> {
+    if !cfg!(feature = "html") {
+        bail!(Span::detached(), "HTML export is disabled in this build");
+    }
     const ISSUE: &str = "https://github.com/typst/typst/issues/5512";
     if features.is_enabled(Feature::Html) {
         sink.warn(warning!(
@@ -309,9 +312,18 @@ impl LibraryExt for Library {
 ///
 /// This is essentially dynamic linking and done to allow for crate splitting.
 static ROUTINES: LazyLock<Routines> = LazyLock::new(|| Routines {
+    // Keep the routines table compatible with clients that enable HTML
+    // on the library alone. Paged compilation needs no HTML exporter.
+    #[cfg(not(feature = "html"))]
+    html_module: || foundations::Module::new("html", foundations::Scope::new()),
+    #[cfg(not(feature = "html"))]
+    html_mathml_body: |_, _| None,
+    #[cfg(not(feature = "html"))]
+    html_span_filled: |body, _| body,
     rules: || {
         let mut rules = NativeRuleMap::new();
         typst_layout::register(&mut rules);
+        #[cfg(feature = "html")]
         typst_html::register(&mut rules);
         rules
     },
@@ -319,7 +331,10 @@ static ROUTINES: LazyLock<Routines> = LazyLock::new(|| Routines {
     eval_closure: typst_eval::eval_closure,
     realize: typst_realize::realize,
     layout_frame: typst_layout::layout_frame,
+    #[cfg(feature = "html")]
     html_module: typst_html::module,
+    #[cfg(feature = "html")]
     html_mathml_body: typst_html::html_mathml_body,
+    #[cfg(feature = "html")]
     html_span_filled: typst_html::html_span_filled,
 });

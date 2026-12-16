@@ -1,18 +1,25 @@
 use std::ops::{Add, Sub};
 use std::sync::LazyLock;
 
+#[cfg(feature = "hyphenation")]
 use az::SaturatingAs;
 use icu_properties::CodePointMapDataBorrowed;
 use icu_properties::props::LineBreak;
+#[cfg(feature = "cjk-linebreak")]
 use icu_provider_blob::BlobDataProvider;
 use icu_segmenter::options::LineBreakOptions;
 use icu_segmenter::{LineSegmenter, LineSegmenterBorrowed};
 use typst_library::engine::Engine;
 use typst_library::layout::{Abs, Em};
 use typst_library::model::Linebreaks;
-use typst_library::text::{Lang, TextElem, is_default_ignorable};
+#[cfg(feature = "cjk-linebreak")]
+use typst_library::text::Lang;
+#[cfg(feature = "hyphenation")]
+use typst_library::text::TextElem;
+use typst_library::text::is_default_ignorable;
 use typst_syntax::link_prefix;
 use typst_utils::Scalar;
+#[cfg(feature = "hyphenation")]
 use unicode_segmentation::UnicodeSegmentation;
 
 use super::*;
@@ -47,6 +54,7 @@ static SEGMENTER: LazyLock<LineSegmenterBorrowed> =
 /// This can be combined with [`SEGMENTER`] once ICU4X updates the line
 /// segmenter to Unicode 17.0. This will also allow us to remove the `serde`
 /// feature from the dependency.
+#[cfg(feature = "cjk-linebreak")]
 static CJ_SEGMENTER: LazyLock<LineSegmenter> = LazyLock::new(|| {
     let blob = typst_assets::icu::ICU_CJ_SEGMENT;
     let cj_provider = BlobDataProvider::try_new_from_static_blob(blob).unwrap();
@@ -70,6 +78,7 @@ pub enum Breakpoint {
     Mandatory,
     /// An opportunity for hyphenating and how many chars are before/after it
     /// in the word.
+    #[cfg(feature = "hyphenation")]
     Hyphen(u8, u8),
 }
 
@@ -118,13 +127,18 @@ impl Breakpoint {
             }
 
             // Trim nothing.
+            #[cfg(feature = "hyphenation")]
             Self::Hyphen(..) => Trim::uniform(start + line.len()),
         }
     }
 
     /// Whether this is a hyphen breakpoint.
     pub fn is_hyphen(self) -> bool {
-        matches!(self, Self::Hyphen(..))
+        match self {
+            #[cfg(feature = "hyphenation")]
+            Self::Hyphen(..) => true,
+            Self::Normal | Self::Mandatory => false,
+        }
     }
 }
 
@@ -657,6 +671,7 @@ fn raw_cost(
     }
 
     // Penalize hyphenation.
+    #[cfg(feature = "hyphenation")]
     if let Breakpoint::Hyphen(l, r) = breakpoint {
         // We penalize hyphenations close to the edges of the word (< LIMIT
         // chars) extra. For each step of distance from the limit, we add 15%
@@ -699,8 +714,10 @@ fn breakpoints(p: &Preparation, mut f: impl FnMut(usize, Breakpoint)) {
         return;
     }
 
+    #[cfg(feature = "hyphenation")]
     let hyphenate = p.config.hyphenate != Some(false);
     let segmenter = match p.config.lang {
+        #[cfg(feature = "cjk-linebreak")]
         Some(Lang::CHINESE | Lang::JAPANESE) => CJ_SEGMENTER.as_borrowed(),
         _ => *SEGMENTER,
     };
@@ -766,6 +783,7 @@ fn breakpoints(p: &Preparation, mut f: impl FnMut(usize, Breakpoint)) {
         };
 
         // Hyphenate between the last and current breakpoint.
+        #[cfg(feature = "hyphenation")]
         if hyphenate && last < point {
             for segment in text[last..point].split_word_bounds() {
                 if !segment.is_empty() && segment.chars().all(char::is_alphabetic) {
@@ -782,6 +800,7 @@ fn breakpoints(p: &Preparation, mut f: impl FnMut(usize, Breakpoint)) {
 }
 
 /// Generate breakpoints for hyphenations within a word.
+#[cfg(feature = "hyphenation")]
 fn hyphenations(
     p: &Preparation,
     mut offset: usize,
@@ -884,6 +903,7 @@ fn linebreak_link(link: &str, mut f: impl FnMut(usize)) {
 }
 
 /// Whether hyphenation is enabled at the given offset.
+#[cfg(feature = "hyphenation")]
 fn hyphenate_at(p: &Preparation, offset: usize) -> bool {
     p.config.hyphenate.unwrap_or_else(|| {
         let (_, item) = p.get(offset);
@@ -897,6 +917,7 @@ fn hyphenate_at(p: &Preparation, offset: usize) -> bool {
 }
 
 /// The text language at the given offset.
+#[cfg(feature = "hyphenation")]
 fn lang_at(p: &Preparation, offset: usize) -> Option<hypher::Lang> {
     let lang = p.config.lang.or_else(|| {
         let (_, item) = p.get(offset);

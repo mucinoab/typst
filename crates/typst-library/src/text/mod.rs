@@ -6,6 +6,7 @@ mod font;
 mod item;
 mod lang;
 mod linebreak;
+#[cfg(feature = "lorem")]
 #[path = "lorem.rs"]
 mod lorem_;
 mod raw;
@@ -21,6 +22,7 @@ pub use self::font::*;
 pub use self::item::*;
 pub use self::lang::*;
 pub use self::linebreak::*;
+#[cfg(feature = "lorem")]
 pub use self::lorem_::*;
 pub use self::raw::*;
 pub use self::shift::*;
@@ -68,6 +70,7 @@ pub(super) fn define(global: &mut Scope) {
     global.define_elem::<RawElem>();
     global.define_func::<lower>();
     global.define_func::<upper>();
+    #[cfg(feature = "lorem")]
     global.define_func::<lorem>();
     global.reset_category();
 }

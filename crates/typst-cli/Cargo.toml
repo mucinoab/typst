@@ -20,14 +20,14 @@ doc = false
 [dependencies]
 typst = { workspace = true }
 typst-bundle = { workspace = true }
-typst-eval = { workspace = true }
-typst-layout = { workspace = true }
-typst-html = { workspace = true }
+typst-eval = { workspace = true, features = ["default"] }
+typst-layout = { workspace = true, features = ["default"] }
+typst-html = { workspace = true, features = ["default"] }
 typst-macros = { workspace = true }
-typst-pdf = { workspace = true }
-typst-render = { workspace = true }
-typst-svg = { workspace = true }
-typst-timing = { workspace = true }
+typst-pdf = { workspace = true, features = ["default"] }
+typst-render = { workspace = true, features = ["default"] }
+typst-svg = { workspace = true, features = ["default"] }
+typst-timing = { workspace = true, features = ["default"] }
 typst-utils = { workspace = true }
 chrono = { workspace = true }
 clap = { workspace = true, features = ["string"] }

@@ -1,14 +1,19 @@
 use comemo::TrackedMut;
-use ecow::{EcoString, eco_format, eco_vec};
+use ecow::eco_vec;
+#[cfg(feature = "packages")]
+use ecow::{EcoString, eco_format};
 use typst_library::World;
-use typst_library::diag::{
-    At, FileError, SourceResult, Trace, Tracepoint, bail, error, warning,
-};
+#[cfg(feature = "packages")]
+use typst_library::diag::FileError;
+use typst_library::diag::{At, SourceResult, Trace, Tracepoint, bail, error, warning};
 use typst_library::engine::Engine;
 use typst_library::foundations::{Binding, Content, Module, PathOrStr, Reflect, Value};
 use typst_syntax::ast::{self, AstNode, BareImportError};
+#[cfg(feature = "packages")]
 use typst_syntax::package::{PackageManifest, PackageSpec};
-use typst_syntax::{FileId, RootedPath, Span, VirtualPath, VirtualRoot};
+use typst_syntax::{FileId, RootedPath, Span};
+#[cfg(feature = "packages")]
+use typst_syntax::{VirtualPath, VirtualRoot};
 
 use crate::{Eval, Vm, eval};
 
@@ -211,8 +216,12 @@ impl Eval for ast::ModuleInclude<'_> {
 /// Process an import of a package or file relative to the current location.
 pub fn import(engine: &mut Engine, from: &str, span: Span) -> SourceResult<Module> {
     if from.starts_with('@') {
-        let spec = from.parse::<PackageSpec>().at(span)?;
-        import_package(engine, spec, span)
+        #[cfg(feature = "packages")]
+        {
+            import_package(engine, from.parse::<PackageSpec>().at(span)?, span)
+        }
+        #[cfg(not(feature = "packages"))]
+        bail!(span, "external packages are disabled in this build")
     } else {
         let path = PathOrStr::Str(from.into())
             .resolve_if_some(span.id())
@@ -245,6 +254,7 @@ fn import_file(engine: &mut Engine, id: FileId, span: Span) -> SourceResult<Modu
 }
 
 /// Import an external package.
+#[cfg(feature = "packages")]
 fn import_package(
     engine: &mut Engine,
     spec: PackageSpec,
@@ -255,6 +265,7 @@ fn import_package(
 }
 
 /// Resolve the name and entrypoint of a package.
+#[cfg(feature = "packages")]
 fn resolve_package(
     engine: &mut Engine,
     spec: PackageSpec,

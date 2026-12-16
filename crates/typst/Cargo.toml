@@ -12,9 +12,100 @@ repository = { workspace = true }
 license = { workspace = true }
 readme = { workspace = true }
 
+[features]
+default = [
+    "bibliography",
+    "cjk-linebreak",
+    "data-loading",
+    "html",
+    "hyphenation",
+    "lorem",
+    "packages",
+    "pdf-images",
+    "syntax-highlighting",
+    "timing",
+    "wasm-plugins",
+]
+bibliography = [
+    "typst-eval/bibliography",
+    "typst-html?/bibliography",
+    "typst-layout/bibliography",
+    "typst-library/bibliography",
+    "typst-realize/bibliography",
+]
+cjk-linebreak = [
+    "typst-html?/cjk-linebreak",
+    "typst-layout/cjk-linebreak",
+    "typst-realize/cjk-linebreak",
+]
+data-loading = [
+    "typst-eval/data-loading",
+    "typst-html?/data-loading",
+    "typst-layout/data-loading",
+    "typst-library/data-loading",
+    "typst-realize/data-loading",
+]
+html = [
+    "dep:typst-html",
+    "typst-eval/html",
+    "typst-layout/html",
+    "typst-library/html",
+    "typst-realize/html",
+]
+hyphenation = [
+    "typst-html?/hyphenation",
+    "typst-layout/hyphenation",
+    "typst-realize/hyphenation",
+]
+lorem = [
+    "typst-eval/lorem",
+    "typst-html?/lorem",
+    "typst-layout/lorem",
+    "typst-library/lorem",
+    "typst-realize/lorem",
+]
+packages = [
+    "typst-eval/packages",
+    "typst-html?/packages",
+    "typst-layout/packages",
+    "typst-library/packages",
+    "typst-realize/packages",
+    "typst-syntax/packages",
+]
+pdf-images = [
+    "typst-eval/pdf-images",
+    "typst-html?/pdf-images",
+    "typst-layout/pdf-images",
+    "typst-library/pdf-images",
+    "typst-realize/pdf-images",
+]
+syntax-highlighting = [
+    "typst-eval/syntax-highlighting",
+    "typst-html?/syntax-highlighting",
+    "typst-layout/syntax-highlighting",
+    "typst-library/syntax-highlighting",
+    "typst-realize/syntax-highlighting",
+]
+timing = [
+    "typst-eval/timing",
+    "typst-html?/timing",
+    "typst-layout/timing",
+    "typst-library/timing",
+    "typst-realize/timing",
+    "typst-syntax/timing",
+    "typst-timing/timing",
+]
+wasm-plugins = [
+    "typst-eval/wasm-plugins",
+    "typst-html?/wasm-plugins",
+    "typst-layout/wasm-plugins",
+    "typst-library/wasm-plugins",
+    "typst-realize/wasm-plugins",
+]
+
 [dependencies]
 typst-eval = { workspace = true }
-typst-html = { workspace = true }
+typst-html = { workspace = true, optional = true }
 typst-layout = { workspace = true }
 typst-library = { workspace = true }
 typst-macros = { workspace = true }

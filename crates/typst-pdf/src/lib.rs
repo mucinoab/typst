@@ -1,5 +1,6 @@
 //! Exporting Typst documents to PDF.
 
+#[cfg(feature = "pdf-attachments")]
 mod attach;
 mod convert;
 mod image;

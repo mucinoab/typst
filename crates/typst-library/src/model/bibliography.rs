@@ -3,21 +3,25 @@ use std::num::NonZeroUsize;
 use std::sync::Arc;
 
 use comemo::Tracked;
-use ecow::{EcoString, EcoVec};
+use ecow::EcoString;
+#[cfg(feature = "bibliography")]
+use ecow::EcoVec;
 use typst_syntax::{Span, Spanned};
 use typst_utils::NonZeroExt;
 
 use crate::World;
-use crate::diag::{At, HintedString, SourceResult, StrResult, bail, error};
+use crate::diag::{At, HintedString, SourceResult, bail, error};
 use crate::engine::Engine;
 use crate::foundations::{
     Content, Derived, Label, LocatableSelector, NativeElement, OneOrMultiple, Packed,
-    Reflect, Repr, ShowSet, Smart, StyleChain, Styles, Synthesize, Value, elem,
+    Reflect, ShowSet, Smart, StyleChain, Styles, Synthesize, Value, elem,
 };
 use crate::introspection::{Introspector, Locatable, Location, QueryIntrospection};
-use crate::layout::{Em, HElem, PadElem};
+use crate::layout::{Em, PadElem};
 use crate::loading::DataSource;
-use crate::model::{CiteElem, CiteGroup, HeadingElem};
+use crate::model::HeadingElem;
+#[cfg(feature = "bibliography")]
+use crate::model::{CiteElem, CiteGroup};
 use crate::text::{Lang, LocalName, Region, TextElem};
 
 /// A bibliography / reference listing.
@@ -365,20 +369,24 @@ use typst_utils::{LazyHash, ManuallyHash, PicoStr, Protected, ResolvedPicoStr};
 #[cfg(feature = "bibliography")]
 use crate::diag::{
     HintedStrResult, LoadError, LoadResult, LoadedWithin, ReportTextPos,
-    SourceDiagnostic, warning,
+    SourceDiagnostic, StrResult, warning,
 };
 #[cfg(feature = "bibliography")]
 use crate::engine::{Route, Sink, Traced};
 #[cfg(feature = "bibliography")]
-use crate::foundations::{Bytes, CastInfo, Context, FromValue, IntoValue, Scope, Selector};
+use crate::foundations::{
+    Bytes, CastInfo, Context, FromValue, IntoValue, Repr, Scope, Selector,
+};
 #[cfg(feature = "bibliography")]
 use crate::introspection::{EmptyIntrospector, History, Introspect};
 #[cfg(feature = "bibliography")]
-use crate::layout::BlockElem;
+use crate::layout::{BlockElem, HElem};
 #[cfg(feature = "bibliography")]
 use crate::loading::{Load, LoadSource, Loaded, format_yaml_error};
 #[cfg(feature = "bibliography")]
-use crate::model::{CitationForm, Destination, DirectLinkElem, FootnoteElem, LinkElem, Url};
+use crate::model::{
+    CitationForm, Destination, DirectLinkElem, FootnoteElem, LinkElem, Url,
+};
 #[cfg(feature = "bibliography")]
 use crate::routines::SpanMode;
 #[cfg(feature = "bibliography")]
@@ -486,7 +494,10 @@ impl Bibliography {
         _world: Tracked<dyn World + '_>,
         sources: Spanned<OneOrMultiple<DataSource>>,
     ) -> SourceResult<Derived<OneOrMultiple<DataSource>, Self>> {
-        bail!(sources.span, "bibliography support is not available in this build of Typst")
+        bail!(
+            sources.span,
+            "bibliography support is not available in this build of Typst"
+        )
     }
 
     fn has(&self, _key: Label) -> bool {

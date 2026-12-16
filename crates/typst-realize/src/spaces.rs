@@ -1,5 +1,6 @@
 //! The space collapsing infrastructure for realization.
 
+#[cfg(feature = "html")]
 use typst_html::HtmlElem;
 use typst_library::foundations::{Content, StyleChain};
 use typst_library::introspection::TagElem;
@@ -84,13 +85,7 @@ pub(crate) fn collapse_state(content: &Content, styles: StyleChain) -> SpaceStat
         } else {
             SpaceState::Invisible
         }
-    } else if content.is::<LinebreakElem>()
-        // We want to collapse spaces that would otherwise be protected and show
-        // up as spans with `white-space: pre-wrap`.
-        || content.to_packed::<HtmlElem>().is_some_and(|elem| {
-            typst_html::tag::is_whitespace_collapsing(elem.tag)
-        })
-    {
+    } else if content.is::<LinebreakElem>() || collapses_html_space(content) {
         SpaceState::Destructive
     } else if content.is::<SpaceElem>() {
         SpaceState::Space
@@ -119,4 +114,18 @@ pub(crate) fn collapse_state_textual<'a>(
         let name = content.elem().name();
         panic!("tried to find regex match in a non-textual element: {name}");
     }
+}
+
+#[cfg(feature = "html")]
+fn collapses_html_space(content: &Content) -> bool {
+    // We want to collapse spaces that would otherwise be protected and show
+    // up as spans with `white-space: pre-wrap`.
+    content
+        .to_packed::<HtmlElem>()
+        .is_some_and(|elem| typst_html::tag::is_whitespace_collapsing(elem.tag))
+}
+
+#[cfg(not(feature = "html"))]
+fn collapses_html_space(_: &Content) -> bool {
+    false
 }

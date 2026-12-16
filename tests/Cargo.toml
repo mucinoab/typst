@@ -16,15 +16,15 @@ typst = { workspace = true }
 typst-assets = { workspace = true, features = ["fonts"] }
 typst-bundle = { workspace = true }
 typst-dev-assets = { workspace = true }
-typst-eval = { workspace = true }
-typst-html = { workspace = true }
+typst-eval = { workspace = true, features = ["default"] }
+typst-html = { workspace = true, features = ["default"] }
 typst-kit = { workspace = true, features = ["datetime"] }
-typst-layout = { workspace = true }
-typst-library = { workspace = true }
-typst-pdf = { workspace = true }
-typst-render = { workspace = true }
-typst-svg = { workspace = true }
-typst-syntax = { workspace = true }
+typst-layout = { workspace = true, features = ["default"] }
+typst-library = { workspace = true, features = ["default"] }
+typst-pdf = { workspace = true, features = ["default"] }
+typst-render = { workspace = true, features = ["default"] }
+typst-svg = { workspace = true, features = ["default"] }
+typst-syntax = { workspace = true, features = ["default"] }
 typst-utils = { workspace = true }
 base64 = { workspace = true }
 bitflags = { workspace = true }

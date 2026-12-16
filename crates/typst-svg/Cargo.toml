@@ -12,8 +12,43 @@ categories = { workspace = true }
 keywords = { workspace = true }
 readme = { workspace = true }
 
+[features]
+default = [
+    "bibliography",
+    "cjk-linebreak",
+    "data-loading",
+    "html",
+    "hyphenation",
+    "lorem",
+    "packages",
+    "pdf-images",
+    "syntax-highlighting",
+    "timing",
+    "wasm-plugins",
+]
+bibliography = ["typst-layout/bibliography", "typst-library/bibliography"]
+cjk-linebreak = ["typst-layout/cjk-linebreak"]
+data-loading = ["typst-layout/data-loading", "typst-library/data-loading"]
+html = ["typst-layout/html", "typst-library/html"]
+hyphenation = ["typst-layout/hyphenation"]
+lorem = ["typst-layout/lorem", "typst-library/lorem"]
+packages = ["typst-layout/packages", "typst-library/packages"]
+pdf-images = [
+    "dep:hayro",
+    "dep:hayro-svg",
+    "dep:typst-assets",
+    "typst-layout/pdf-images",
+    "typst-library/pdf-images",
+]
+syntax-highlighting = [
+    "typst-layout/syntax-highlighting",
+    "typst-library/syntax-highlighting",
+]
+timing = ["typst-layout/timing", "typst-library/timing", "typst-timing/timing"]
+wasm-plugins = ["typst-layout/wasm-plugins", "typst-library/wasm-plugins"]
+
 [dependencies]
-typst-assets = { workspace = true }
+typst-assets = { workspace = true, optional = true }
 typst-layout = { workspace = true }
 typst-library = { workspace = true }
 typst-macros = { workspace = true }
@@ -23,8 +58,8 @@ base64 = { workspace = true }
 comemo = { workspace = true }
 ecow = { workspace = true }
 flate2 = { workspace = true }
-hayro = { workspace = true }
-hayro-svg = { workspace = true }
+hayro = { workspace = true, optional = true }
+hayro-svg = { workspace = true, optional = true }
 image = { workspace = true }
 indexmap = { workspace = true }
 itoa = { workspace = true }

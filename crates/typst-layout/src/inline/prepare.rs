@@ -31,6 +31,7 @@ pub struct Preparation<'a> {
 
 impl<'a> Preparation<'a> {
     /// Get the item that contains the given `text_offset`.
+    #[cfg(feature = "hyphenation")]
     pub fn get(&self, offset: usize) -> &(Range, Item<'a>) {
         let idx = self.indices.get(offset).copied().unwrap_or(0);
         &self.items[idx]

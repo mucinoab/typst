@@ -13,16 +13,16 @@ keywords = { workspace = true }
 readme = { workspace = true }
 
 [dependencies]
-typst-html = { workspace = true }
-typst-layout = { workspace = true }
-typst-library = { workspace = true }
+typst-html = { workspace = true, features = ["default"] }
+typst-layout = { workspace = true, features = ["default"] }
+typst-library = { workspace = true, features = ["default"] }
 typst-macros = { workspace = true }
-typst-syntax = { workspace = true }
-typst-timing = { workspace = true }
+typst-syntax = { workspace = true, features = ["default"] }
+typst-timing = { workspace = true, features = ["default"] }
 typst-utils = { workspace = true }
-typst-pdf = { workspace = true }
-typst-svg = { workspace = true }
-typst-render = { workspace = true }
+typst-pdf = { workspace = true, features = ["default"] }
+typst-svg = { workspace = true, features = ["default"] }
+typst-render = { workspace = true, features = ["default"] }
 comemo = { workspace = true }
 ecow = { workspace = true }
 either = { workspace = true }
